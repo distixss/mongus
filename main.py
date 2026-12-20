@@ -1,1 +1,2 @@
-print("codigo mudança")
+while 1==1 :
+    print("gay")
