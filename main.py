@@ -1,2 +1,1 @@
-while 1==1 :
-    print("gay")
+import discord
