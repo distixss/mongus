@@ -1,4 +1,6 @@
-python -m venv .venv
+#!/bin/bash
+
+python3.15 -m venv .venv
 source .venv/bin/activate
 pip install -r config/requirements.txt
-cp config/.env.example .env
+cp config/.env.example .env 

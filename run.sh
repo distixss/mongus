@@ -1,2 +1,2 @@
 source .venv/bin/activate
-python bot/main.py
+python3.15 bot/main.py
