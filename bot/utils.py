@@ -1,7 +1,7 @@
 # bibliotecas
 import yt_dlp
 
-import time
+import json
 
 # opções padrões pra o yt_dlp
 ydl_options_url = {
@@ -17,6 +17,11 @@ ydl_options_query = {
     'skip_download' : True,
     'no_warnings': True,
 }
+
+# função pra mandar da pra um json temporario
+def dump_json(file : str, data):
+    with open('temp/' + file + '.json', 'w') as file:
+        json.dump(data, file, indent=1)
 
 # função pra tentar extrair um video por link
 def try_url(url : str) -> dict | None:
@@ -57,3 +62,6 @@ def try_query(query : str) -> dict | None:
 
      # se não conseguir extrair não retorna nada
     return None
+
+
+dump_json('info', {"da" : 1, "c" : 2})

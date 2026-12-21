@@ -1,5 +1,4 @@
 # bibliotecas
-import json
 import os
 
 import utils
@@ -34,7 +33,7 @@ async def help(ctx):
 async def play(ctx, *, query : str):
     # tenta baixar o "query" como link 
     info = utils.try_url(query)
-    json.dump(info, open('temp/info.json', 'w'), indent=1)
+    utils.dump_json('info', info)
 
     # testa se o "query" é um link valido
     if info:
@@ -57,7 +56,7 @@ async def play(ctx, *, query : str):
     else:
         # tenta procurar por videos com a variavel "query" (como se tivesse pesquisando no youtube)
         info = utils.try_query(query)
-        json.dump(info, open('temp/info.json', 'w'), indent=1)
+        utils.dump_json('info', info)
 
         # se não achar nenhum video / não conseguir extrair retorna a função 
         if not info:
@@ -69,5 +68,4 @@ async def play(ctx, *, query : str):
 
 
 # inicia o bot
-dotenv.load_dotenv(override=True)
-bot.run(os.getenv('TOKEN'))
+bot.run(dotenv.get_key('.env', 'TOKEN'))
