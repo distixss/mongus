@@ -1,6 +1,4 @@
 # bibliotecas
-import os
-
 import utils
 
 import dotenv
