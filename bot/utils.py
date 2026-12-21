@@ -18,7 +18,7 @@ ydl_options_query = {
     'no_warnings': True,
 }
 
-# função pra mandar da pra um json temporario
+# função pra mandar dados pra um json temporario
 def dump_json(file : str, data):
     with open('.temp/' + file + '.json', 'w') as file:
         json.dump(data, file, indent=1)
