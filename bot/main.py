@@ -64,6 +64,20 @@ async def play(ctx, *, query : str):
         await ctx.send('tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
         await ctx.send('[link](' + info.get('url') + ')')
 
+# comando Flavio
+@bot.command(name='flavio', aliases=['f'])
+async def flavio(ctx) :
+    await ctx.send('Uma lenda que já se foi... :sob:')
+
+# comando Ravi
+@bot.command(name='Ravi', aliases=['r'])
+async def Ravi(ctx) :
+    await ctx.send('o criador de tudo.')
+
+    # comando Flavio
+@bot.command(name='patinho', aliases=['opatinho'])
+async def patinho(ctx) :
+    await ctx.send('o patinho :sob: :duck: https://klipy.com/gifs/duck-cute-duck')
 
 # inicia o bot
 bot.run(dotenv.get_key('.env', 'TOKEN'))
