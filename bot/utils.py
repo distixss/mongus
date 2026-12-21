@@ -2,6 +2,7 @@
 import yt_dlp
 
 import json
+import os
 
 # opções padrões pra o yt_dlp
 ydl_options_url = {
@@ -20,13 +21,21 @@ ydl_options_query = {
 
 # função pra mandar dados pra um json temporario
 def dump_json(filename : str, data):
-    with open('.temp/' + filename + '.json', 'w') as file:
+    path = '.temp/' + filename + '.json'
+
+    with open(path, 'w') as file:
         json.dump(data, file, indent=1)
 
 
 # função pra ler um json temporario
-def read_json(filename : str):
-    with open('.temp/' + filename + '.json', 'r') as file:
+def read_json(filename : str) -> list:
+    path = '.temp/' + filename + '.json'
+    
+    # se o arquivo não existir ainda cria ele
+    if not os.path.exists(path):
+        dump_json(filename, [])
+    
+    with open(path, 'r') as file:
         return json.load(file)
 
 
@@ -35,7 +44,7 @@ def try_url(url : str) -> dict | None:
     try: 
         # tenta extrair um video com o link "url"
         info = yt_dlp.YoutubeDL(ydl_options_url).extract_info(url)
-
+        
         # testa se o video extraido é valido
         if info.get('url') or info.get('entries'):
             return info
@@ -43,14 +52,11 @@ def try_url(url : str) -> dict | None:
     except yt_dlp.utils.DownloadError as message:
         # caso tenha dado erro transforma a mensagem de erro numa string
         message = str(message)
-
+        
         # testa se o erro é por causa dos cookies
         if '--cookies-from-browser' in message:
             # tenta extrair o mesmo video denovo
-            print('tentando extrair denovo')
-            try_url(url)
-        else:
-            print(message)
+            return try_url(url)
 
     # se não conseguir extrair não retorna nada
     return None
@@ -58,9 +64,8 @@ def try_url(url : str) -> dict | None:
 # função pra tentar extrair um video por pesquisa no youtube
 def try_query(query : str) -> dict | None:
     # loopa por 10 videos encontrados usando essa pesquisa
-    for entry in yt_dlp.YoutubeDL(ydl_options_query).extract_info('ytsearch1: ' + query).get('entries'):
+    for entry in yt_dlp.YoutubeDL(ydl_options_query).extract_info('ytsearch10: ' + query).get('entries'):
         # tenta extrair esse video
-        print(entry.get('title'), entry.get('url'))
         info = try_url(entry.get('url'))
 
         # retorna caso der certo

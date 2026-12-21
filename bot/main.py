@@ -29,7 +29,7 @@ async def help(ctx):
 
 
 # comando play
-@bot.command(name='play', aliases=['p', 'tocar', 'escutar'])
+@bot.command(name='play', aliases=['p', 'tocar'])
 async def play(ctx, *, query : str):
     # tenta baixar o "query" como link 
     info = utils.try_url(query)
@@ -73,13 +73,20 @@ async def gif(ctx):
     await ctx.send(random.choice(utils.read_json('gifs')))
 
 
-# comando pra enviar um gif novo
-@bot.command(name='addgif')
-async def gif(ctx, *, query : str):
+# comando pra enviar um gif novo (so pra admins)
+@bot.command(name='addgif', aliases=['agif'])
+async def addgif(ctx, *, query : str):
+    perms = ctx.author.guild_permissions
+
+    if not perms.administrator:
+        await ctx.send('você não tem permissão!')
+        return
+    
     read = utils.read_json('gifs')
     read.append(query)
 
     utils.dump_json('gifs', read)
     await ctx.send('adicionado!')
+
 
 bot.run(dotenv.get_key('.env', 'TOKEN'))
