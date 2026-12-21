@@ -62,6 +62,3 @@ def try_query(query : str) -> dict | None:
 
      # se não conseguir extrair não retorna nada
     return None
-
-
-dump_json('info', {"da" : 1, "c" : 2})
