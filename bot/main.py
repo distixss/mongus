@@ -3,6 +3,8 @@ import utils
 
 import dotenv
 
+import random
+
 import discord
 from discord.ext import commands
 
@@ -23,7 +25,7 @@ async def on_ready():
 # comando help
 @bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos'] )
 async def help(ctx):
-    await ctx.send('comando de ajuda')
+    await ctx.send('morra')
 
 
 # comando play
@@ -64,20 +66,32 @@ async def play(ctx, *, query : str):
         await ctx.send('tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
         await ctx.send('[link](' + info.get('url') + ')')
 
-# comando Flavio
+    # comando Flavio
 @bot.command(name='flavio', aliases=['f'])
 async def flavio(ctx) :
     await ctx.send('Uma lenda que já se foi... :sob:')
 
-# comando Ravi
+    # comando Ravi
 @bot.command(name='Ravi', aliases=['r'])
 async def Ravi(ctx) :
     await ctx.send('o criador de tudo.')
 
-    # comando Flavio
+    # comando Patinho
 @bot.command(name='patinho', aliases=['opatinho'])
 async def patinho(ctx) :
-    await ctx.send('o patinho :sob: :duck: https://klipy.com/gifs/duck-cute-duck')
+    await ctx.send('o patinho :sob: :duck: ')
 
-# inicia o bot
+    # comando pra mandar um gif aleatorio
+@bot.command(name='gif', aliases=['g', 'gifs'])
+async def gif(ctx) : 
+    await ctx.send(random.choice(utils.read_json('gifs')))
+
+  # comando pra enviar um gif novo
+@bot.command(name='addgif')
+async def gif(ctx, * , query : str) :
+    read = utils.read_json('gifs')
+    read.append(query)
+    utils.dump_json('gifs', read)
+    await ctx.send('adicionado!')
+
 bot.run(dotenv.get_key('.env', 'TOKEN'))

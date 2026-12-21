@@ -19,9 +19,16 @@ ydl_options_query = {
 }
 
 # função pra mandar dados pra um json temporario
-def dump_json(file : str, data):
-    with open('.temp/' + file + '.json', 'w') as file:
+def dump_json(filename : str, data):
+    with open('.temp/' + filename + '.json', 'w') as file:
         json.dump(data, file, indent=1)
+
+
+# função pra ler um json temporario
+def read_json(filename : str):
+    with open('.temp/' + filename + '.json', 'r') as file:
+        return json.load(file)
+
 
 # função pra tentar extrair um video por link
 def try_url(url : str) -> dict | None:
