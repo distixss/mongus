@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 
 import yt_dlp
-import ffmpeg
+from yt_dlp.utils import DownloadError, UnsupportedError
 
 from collections import deque
 import asyncio
@@ -14,6 +14,8 @@ import asyncio
 import math
 import json
 import random
+
+import utils
 
 # Environment variables for tokens and other sensitive data
 load_dotenv(override=True)
@@ -41,16 +43,12 @@ async def help(ctx):
 @bot.command(name='play', aliases=['p', 'tocar', 'escutar'])
 async def play(ctx, *, query : str):
 
-    ydl_opts = {
-        'format': 'bestaudio [abr<=96] / bestaudio',
-        'cookiefile': 'cookies.txt',
-        'ignoreerrors': False,
-    }
 
-    info = yt_dlp.YoutubeDL(ydl_opts).extract_info(query, download=False)
+
+    info = utils.try_url(query)
     json.dump(info, open('data.json', 'w'), indent=1)
-
-    await ctx.send('está tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
+    
+    #await ctx.send('está tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
 
 # Run the bot
 bot.run(TOKEN)
