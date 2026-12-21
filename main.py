@@ -32,28 +32,24 @@ async def on_ready():
     print(str(bot.user) + ' is online!')
 
 # Help Command
-@bot.command(name='help')
+@bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos', 'c'] )
 async def help(ctx):
     await ctx.send('comando de ajuda')
 
 # Play Command
-@bot.command(name='play')
+@bot.command(name='play', aliases=['p', 'tocar', 'escutar'])
 async def play(ctx, *, query : str):
 
-    # ydl_opts = {
-    #     "format": "bestaudio [abr<=96] / bestaudio",
-    #     "youtube_include_dash_manifest": False,
-    #     "youtube_include_hls_manifest": False,
-    #     "ignoreerrors": False,
-    #     "extract_flat": "in_playlist",
-    #     "skip_download": True,
-    #     "no_warnings": True,
-    #     "noplaylist": False
-    # }
+    ydl_opts = {
+        'format': 'bestaudio [abr<=96] / bestaudio',
+        'cookiefile': 'cookies.txt',
+        'ignoreerrors': False,
+    }
 
-    info = yt_dlp.YoutubeDL().extract_info(query, download=False)
+    info = yt_dlp.YoutubeDL(ydl_opts).extract_info(query, download=False)
     json.dump(info, open('data.json', 'w'), indent=1)
-    
+
+    await ctx.send('está tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
 
 # Run the bot
 bot.run(TOKEN)
