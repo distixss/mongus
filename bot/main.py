@@ -2,18 +2,10 @@
 import json
 import os
 
-import dotenv
-
 import utils
 
 import discord
 from discord.ext import commands
-
-# pega o token do bot
-dotenv.load_dotenv(override=True)
-TOKEN = os.getenv('TOKEN')
-
-print("TOKEN IS " + TOKEN)
 
 # arruma as permissões do bot
 intents = discord.Intents.default()
@@ -28,10 +20,12 @@ bot = commands.Bot(command_prefix='.', intents=intents, help_command=None, case_
 async def on_ready():
     print(str(bot.user) + ' está online!')
 
+
 # comando help
 @bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos'] )
 async def help(ctx):
     await ctx.send('comando de ajuda')
+
 
 # comando play
 @bot.command(name='play', aliases=['p', 'tocar', 'escutar'])
@@ -70,7 +64,7 @@ async def play(ctx, *, query : str):
 
         await ctx.send('tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
         await ctx.send('[link](' + info.get('url') + ')')
-    
-    
-# Run the bot
-bot.run(TOKEN)
+
+
+# inicia o bot
+bot.run(os.getenv('TOKEN'))
