@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 
 import yt_dlp
+import ffmpeg
 
 from collections import deque
 import asyncio
