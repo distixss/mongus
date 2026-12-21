@@ -2,4 +2,4 @@
 .env
 
 # Test data
-.json
+data.json
