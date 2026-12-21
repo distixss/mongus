@@ -52,7 +52,6 @@ async def play(ctx, *, query : str):
     # }
 
     info = yt_dlp.YoutubeDL().extract_info(query, download=False)
-
     json.dump(info, open('data.json', 'w'), indent=1)
     
 
