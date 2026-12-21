@@ -1,1 +1,1 @@
-install uv https://docs.astral.sh/uv/getting-started/installation/
+install https://docs.astral.sh/uv/getting-started/installation/
