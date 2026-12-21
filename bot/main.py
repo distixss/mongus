@@ -4,6 +4,8 @@ import os
 
 import utils
 
+import dotenv
+
 import discord
 from discord.ext import commands
 
@@ -67,4 +69,5 @@ async def play(ctx, *, query : str):
 
 
 # inicia o bot
+dotenv.load_dotenv(override=True)
 bot.run(os.getenv('TOKEN'))
