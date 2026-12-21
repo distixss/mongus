@@ -66,31 +66,19 @@ async def play(ctx, *, query : str):
         await ctx.send('tocando: ' + info.get('title') + ' ' + ' de: ' + info.get('channel'))
         await ctx.send('[link](' + info.get('url') + ')')
 
-    # comando Flavio
-@bot.command(name='flavio', aliases=['f'])
-async def flavio(ctx) :
-    await ctx.send('Uma lenda que já se foi... :sob:')
 
-    # comando Ravi
-@bot.command(name='Ravi', aliases=['r'])
-async def Ravi(ctx) :
-    await ctx.send('o criador de tudo.')
-
-    # comando Patinho
-@bot.command(name='patinho', aliases=['opatinho'])
-async def patinho(ctx) :
-    await ctx.send('o patinho :sob: :duck: ')
-
-    # comando pra mandar um gif aleatorio
+# comando pra mandar um gif aleatorio
 @bot.command(name='gif', aliases=['g', 'gifs'])
-async def gif(ctx) : 
+async def gif(ctx): 
     await ctx.send(random.choice(utils.read_json('gifs')))
 
-  # comando pra enviar um gif novo
+
+# comando pra enviar um gif novo
 @bot.command(name='addgif')
-async def gif(ctx, * , query : str) :
+async def gif(ctx, *, query : str):
     read = utils.read_json('gifs')
     read.append(query)
+
     utils.dump_json('gifs', read)
     await ctx.send('adicionado!')
 
