@@ -24,13 +24,13 @@ async def on_ready():
 
 # comando help
 @bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos'] )
-async def help(ctx):
+async def help(ctx : commands.Context):
     await ctx.send('morra')
 
 
 # comando play
 @bot.command(name='play', aliases=['p', 'tocar'])
-async def play(ctx, *, query : str):
+async def play(ctx : commands.Context, *, query : str):
     # tenta baixar o "query" como link 
     info = utils.try_url(query)
     utils.dump_json('info', info)
@@ -69,13 +69,13 @@ async def play(ctx, *, query : str):
 
 # comando pra mandar um gif aleatorio
 @bot.command(name='gif', aliases=['g', 'gifs'])
-async def gif(ctx): 
+async def gif(ctx : commands.Context): 
     await ctx.send(random.choice(utils.read_json('gifs')))
 
 
 # comando pra enviar um gif novo (so pra admins)
 @bot.command(name='addgif', aliases=['agif'])
-async def addgif(ctx, *, query : str):
+async def addgif(ctx : commands.Context, *, query : str):
     perms = ctx.author.guild_permissions
 
     if not perms.administrator:
@@ -88,5 +88,17 @@ async def addgif(ctx, *, query : str):
     utils.dump_json('gifs', read)
     await ctx.send('adicionado!')
 
+
+# caso algum comando der erro
+@bot.event
+async def on_command_error(ctx : commands.Context, error):
+    
+    if isinstance(error, commands.MissingRequiredArgument):
+        # se o erro é porque ta faltando argumentos
+        await ctx.send('use assim: `' + ctx.prefix + ctx.command.name + ' ' + ctx.command.signature + '`')
+    else:
+        # se o erro é qualquer outra coisa
+        raise error
+    
 
 bot.run(dotenv.get_key('.env', 'TOKEN'))

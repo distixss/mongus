@@ -31,7 +31,7 @@ def dump_json(filename : str, data):
 def read_json(filename : str) -> list:
     path = '.temp/' + filename + '.json'
     
-    # se o arquivo não existir ainda cria ele
+    # se o arquivo não existir cria ele
     if not os.path.exists(path):
         dump_json(filename, [])
     
