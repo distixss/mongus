@@ -106,6 +106,7 @@ async def extract_entries(ctx : commands.Context, entries : Iterable[_InfoDict],
             await ctx.send('falha ao tocar: **' + (entry.get('title') or 'Unnamed') + '**')
     
 
+# função quando uma musica / som é adicionado na lista
 async def add_queue(ctx : commands.Context, info : _InfoDict):
     title = info.get('title') or ''
     url = info.get('url') or ''
