@@ -4,9 +4,8 @@ from typing import Any
 import json
 import os
 
-
 # função pra mandar dados pra um json temporario
-def dump_json(filename : str, data : Any = dict):
+def dump_json(filename : str, data : Any = {}):
     path = '.temp/' + filename + '.json'
 
     with open(path, 'w') as file:
@@ -19,7 +18,7 @@ def read_json(filename : str) -> Any:
     
     # se o arquivo não existir cria ele com dados vazios (um dict vazio)
     if not os.path.exists(path):
-        dump_json(filename, {})
+        dump_json(filename)
     
     with open(path, 'r') as file:
         return json.load(file)

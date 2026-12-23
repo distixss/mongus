@@ -5,14 +5,13 @@ if 1 == 2:
 import yt_dlp
 from yt_dlp.utils import DownloadError
 
-from collections.abc import Iterable
-
 from discord.ext import commands
 
-import _constants as constants
-import _queues as queues
-import _utils as utils
+from collections.abc import Iterable
 
+from mongus import constants
+from mongus import queues
+from mongus import utils
 
 # função pra tentar extrair um video por link
 def try_url(url : str) -> _InfoDict | None:
@@ -22,6 +21,7 @@ def try_url(url : str) -> _InfoDict | None:
         
         # testa se o video extraido é valido
         if info.get('url') or info.get('entries'):
+            utils.dump_json('info', info)
             return info
         
     except DownloadError as message:
@@ -32,9 +32,6 @@ def try_url(url : str) -> _InfoDict | None:
         if '--cookies-from-browser' in message:
             # tenta extrair o mesmo video denovo
             return try_url(url)
-
-    # se não conseguir extrair não retorna nada
-    return
 
 
 # função pra tentar extrair um video por pesquisa no youtube
@@ -48,6 +45,9 @@ def try_query(query : str) -> _InfoDict:
 
 # função pra loopar por todos os videos numa lista e retorna quais são validos
 async def extract_entries(ctx : commands.Context, entries : Iterable[_InfoDict], amount : int | None = None):
+    if not ctx.guild:
+        return
+    
     extracted = 0
     
     # caso a quantidade de videos pra extrair não tenha sido especificado
@@ -61,28 +61,10 @@ async def extract_entries(ctx : commands.Context, entries : Iterable[_InfoDict],
 
         # verifica se esse video é valido
         if info:
-            await add_queue(ctx, info)
+            await queues.append_queue(ctx, info)
             extracted += 1
             
             if extracted == amount:
                 break
         else:
             await ctx.send('falha ao tocar: **' + (entry.get('title') or 'Unnamed') + '**')
-    
-
-# função pra adicionar uma musica na fila
-async def add_queue(ctx : commands.Context, info : _InfoDict):
-    if not ctx.guild:
-        return
-
-    title = info.get('title') or ''
-    url = info.get('url') or ''
-
-    await ctx.send('tocando: **' + title + '**\n[link](' + url + ')')
-
-    queues.append_queue(
-        ctx.guild.id,
-        {
-            'url' : url,
-        }
-    )

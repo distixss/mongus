@@ -1,6 +1,6 @@
-uv venv
-source .venv/bin/activate
-uv pip install -r config/requirements.txt
+#!/usr/bin/env bash
+
+uv sync
 mkdir .temp
 
 read -p "Insert token here: " TOKEN

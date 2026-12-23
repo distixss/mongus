@@ -1,2 +1,1 @@
-source .venv/bin/activate
-uv run bot/main.py
+uv run mongus

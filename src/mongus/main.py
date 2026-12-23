@@ -1,14 +1,14 @@
 # bibliotecas
 import dotenv
 
-from yt_dlp.utils import PagedList
-
 import discord
 from discord.ext import commands
 
-import _functions as functions
-import _utils as utils
-import _queues as queues
+from yt_dlp.utils import PagedList
+
+from mongus import extract
+from mongus import queues
+from mongus import utils
 
 # arruma as permissões do bot
 intents = discord.Intents.default()
@@ -33,8 +33,26 @@ async def help(ctx : commands.Context):
 # comando play
 @bot.command(name='play', aliases=['p', 'tocar'])
 async def play(ctx : commands.Context, *, query : str):
+    if not ctx.guild or not isinstance(ctx.author, discord.Member):
+        return
+    
+    # verifica que a pessoa mandando o comando está em um canal de voz
+    if ctx.author.voice and ctx.author.voice.channel:
+        voice_channel = ctx.author.voice.channel
+        voice_client = ctx.guild.voice_client
+    else:
+        await ctx.send('você não está em uma call!')
+        return
+    
+    if not voice_client or not isinstance(voice_client, discord.VoiceClient):
+        # entra na call caso não esteja
+        voice_client = await voice_channel.connect()
+    elif voice_client.channel != voice_channel:
+        # muda pra call de quem mandou o comando caso esteja em outra call
+        await voice_client.move_to(voice_channel)
+        
     # tenta baixar o "query" como link 
-    info = functions.try_url(query)
+    info = extract.try_url(query)
 
     # testa se o "query" é um link valido
     if info:
@@ -42,12 +60,12 @@ async def play(ctx : commands.Context, *, query : str):
 
         # testa se a "info" extraida é uma playlist ou um video só
         if isinstance(entries, list):
-            await functions.extract_entries(ctx, entries, len(entries))
+            await extract.extract_entries(ctx, entries, len(entries))
         else:
-            await functions.add_queue(ctx, info)
+            await queues.append_queue(ctx, info)
     else:
         # tenta procurar por videos no youtube com a variavel "query"
-        info = functions.try_query(query)
+        info = extract.try_query(query)
         entries = info.get('entries')
 
         # se não achar nenhum video
@@ -55,7 +73,7 @@ async def play(ctx : commands.Context, *, query : str):
             await ctx.send('não achei nada!')
             return
         
-        await functions.extract_entries(ctx, entries, 1)
+        await extract.extract_entries(ctx, entries, 1)
 
 
 # caso algum comando der erro
@@ -73,18 +91,18 @@ async def on_command_error(ctx : commands.Context, error):
     
 
 # função que é chamada um pouco antes de qualquer comando ser usado
-# registra o servidor em _queues aoende a fila de musicas é armazenada
 @bot.before_invoke
 async def before_invoke(ctx : commands.Context):
     if not ctx.guild:
         return
-    
+
+    # registra o servidor em "queues.py" aoende a fila de musicas é armazenada caso já não esteja
     if not queues.get_queue(ctx.guild.id):
-        queues.add_queue(ctx.guild.id)
+        queues.set_queue(ctx.guild.id, queues.Queue())
 
 
 try:
     bot.run(dotenv.get_key('.env', 'TOKEN') or '')
 finally:
     # quando o bot é desligado limpa queues.json
-    utils.dump_json('queues', {})
+    utils.dump_json('queues')

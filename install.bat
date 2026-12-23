@@ -1,6 +1,4 @@
-uv venv
-call .venv/Scripts/activate.bat
-uv pip install -r config/requirements.txt
+uv sync
 mkdir .temp
 
 set /p TOKEN="Insert token here: "
