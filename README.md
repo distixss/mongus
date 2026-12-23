@@ -1,6 +1,6 @@
 install https://docs.astral.sh/uv/getting-started/installation/
 
-run `uv python install`
+run `uv python install 3.15.3`
 
 run the install script (`install.bat` or `install.sh`)
 
