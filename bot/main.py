@@ -1,14 +1,14 @@
 # bibliotecas
-import utils
-
 import dotenv
-
-from typing import cast
 
 from yt_dlp.utils import PagedList
 
 import discord
 from discord.ext import commands
+
+import _functions as functions
+import _utils as utils
+import _queues as queues
 
 # arruma as permissões do bot
 intents = discord.Intents.default()
@@ -34,7 +34,7 @@ async def help(ctx : commands.Context):
 @bot.command(name='play', aliases=['p', 'tocar'])
 async def play(ctx : commands.Context, *, query : str):
     # tenta baixar o "query" como link 
-    info = utils.try_url(query)
+    info = functions.try_url(query)
 
     # testa se o "query" é um link valido
     if info:
@@ -42,12 +42,12 @@ async def play(ctx : commands.Context, *, query : str):
 
         # testa se a "info" extraida é uma playlist ou um video só
         if isinstance(entries, list):
-            await utils.extract_entries(ctx, entries, len(entries))
+            await functions.extract_entries(ctx, entries, len(entries))
         else:
-            await utils.add_queue(ctx, info)
+            await functions.add_queue(ctx, info)
     else:
         # tenta procurar por videos no youtube com a variavel "query"
-        info = utils.try_query(query)
+        info = functions.try_query(query)
         entries = info.get('entries')
 
         # se não achar nenhum video
@@ -55,29 +55,36 @@ async def play(ctx : commands.Context, *, query : str):
             await ctx.send('não achei nada!')
             return
         
-        await utils.extract_entries(ctx, entries, 1)
+        await functions.extract_entries(ctx, entries, 1)
 
 
 # caso algum comando der erro
 @bot.event
 async def on_command_error(ctx : commands.Context, error):
+    if not ctx.command or not ctx.prefix:
+        return
+
     if isinstance(error, commands.MissingRequiredArgument):
         # se o erro é porque ta faltando argumentos
-        await ctx.send('use assim: `' + cast(str, ctx.prefix) + cast(commands.Command, ctx.command).name + ' ' + cast(commands.Command, ctx.command).signature + '`')
+        await ctx.send('use assim: `' + ctx.prefix + ctx.command.name + ' ' + ctx.command.signature + '`')
     else:
         # se o erro é qualquer outra coisa
         raise error
     
 
-# função que é chamada um pouco antes de qualquer função de comando executar 
+# função que é chamada um pouco antes de qualquer comando ser usado
+# registra o servidor em _queues aoende a fila de musicas é armazenada
 @bot.before_invoke
 async def before_invoke(ctx : commands.Context):
-    queues = utils.read_json('queues', {})
-    id = str(cast(discord.Guild, ctx.guild).id)
+    if not ctx.guild:
+        return
     
-    if not id in queues:
-        queues[id] = []
-        utils.dump_json('queues', queues)
+    if not queues.get_queue(ctx.guild.id):
+        queues.add_queue(ctx.guild.id)
 
 
-bot.run(dotenv.get_key('.env', 'TOKEN') or '')
+try:
+    bot.run(dotenv.get_key('.env', 'TOKEN') or '')
+finally:
+    # quando o bot é desligado limpa queues.json
+    utils.dump_json('queues', {})

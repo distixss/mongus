@@ -1,10 +1,5 @@
 # bibliotecas
-from __future__ import annotations
-
-from typing import Any
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
+if 1 == 2:
     from yt_dlp.extractor.common import _InfoDict
 
 import yt_dlp
@@ -14,47 +9,16 @@ from collections.abc import Iterable
 
 from discord.ext import commands
 
-import json
-import os
-
-# opções padrões pra o yt_dlp
-ydl_options_url : yt_dlp._Params = {
-    'format': 'bestaudio[abr<=96]/bestaudio',
-    'extract_flat' : 'in_playlist',
-    'no_warnings': True,
-}
-
-ydl_options_query : yt_dlp._Params = {
-    'format': 'bestaudio[abr<=96]/bestaudio',
-    'extract_flat' : True,
-    'no_warnings': True,
-}
-
-# função pra mandar dados pra um json temporario
-def dump_json(filename : str, data) -> None:
-    path = '.temp/' + filename + '.json'
-
-    with open(path, 'w') as file:
-        json.dump(data, file, indent=1)
-
-
-# função pra ler um json temporario
-def read_json(filename : str, fallback : Any = None) -> Any:
-    path = '.temp/' + filename + '.json'
-    
-    # se o arquivo não existir cria ele
-    if not os.path.exists(path):
-        dump_json(filename, fallback)
-    
-    with open(path, 'r') as file:
-        return json.load(file)
+import _constants as constants
+import _queues as queues
+import _utils as utils
 
 
 # função pra tentar extrair um video por link
 def try_url(url : str) -> _InfoDict | None:
     try: 
         # tenta extrair um video com o link "url"
-        info = yt_dlp.YoutubeDL(ydl_options_url).extract_info(url, download=False)
+        info = yt_dlp.YoutubeDL(constants.ydl_options_url).extract_info(url, download=False)
         
         # testa se o video extraido é valido
         if info.get('url') or info.get('entries'):
@@ -76,7 +40,7 @@ def try_url(url : str) -> _InfoDict | None:
 # função pra tentar extrair um video por pesquisa no youtube
 def try_query(query : str) -> _InfoDict:
     # procura por 10 videos no youtube usando a query
-    info = yt_dlp.YoutubeDL(ydl_options_query).extract_info('ytsearch10: ' + query, download=False)
+    info = yt_dlp.YoutubeDL(constants.ydl_options_query).extract_info('ytsearch10: ' + query, download=False)
 
     # retorna o que achou
     return info
@@ -106,9 +70,19 @@ async def extract_entries(ctx : commands.Context, entries : Iterable[_InfoDict],
             await ctx.send('falha ao tocar: **' + (entry.get('title') or 'Unnamed') + '**')
     
 
-# função quando uma musica / som é adicionado na lista
+# função pra adicionar uma musica na fila
 async def add_queue(ctx : commands.Context, info : _InfoDict):
+    if not ctx.guild:
+        return
+
     title = info.get('title') or ''
     url = info.get('url') or ''
 
     await ctx.send('tocando: **' + title + '**\n[link](' + url + ')')
+
+    queues.append_queue(
+        ctx.guild.id,
+        {
+            'url' : url,
+        }
+    )
