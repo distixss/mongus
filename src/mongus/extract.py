@@ -1,5 +1,8 @@
 # bibliotecas
-if 1 == 2:
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
     from yt_dlp.extractor.common import _InfoDict
 
 import yt_dlp
@@ -16,7 +19,7 @@ from mongus import utils
 # função pra tentar extrair um video por link
 def try_url(url : str) -> _InfoDict | None:
     try: 
-        # tenta extrair um video com o link "url"
+        # tenta extrair um video com o link 'url'
         info = yt_dlp.YoutubeDL(constants.ydl_options_url).extract_info(url, download=False)
         
         # testa se o video extraido é valido

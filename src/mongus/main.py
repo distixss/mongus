@@ -1,6 +1,8 @@
 # bibliotecas
 import dotenv
 
+import asyncio
+
 import discord
 from discord.ext import commands
 
@@ -51,20 +53,20 @@ async def play(ctx : commands.Context, *, query : str):
         # muda pra call de quem mandou o comando caso esteja em outra call
         await voice_client.move_to(voice_channel)
         
-    # tenta baixar o "query" como link 
+    # tenta baixar o 'query' como link 
     info = extract.try_url(query)
 
-    # testa se o "query" é um link valido
+    # testa se o 'query' é um link valido
     if info:
         entries = info.get('entries')
 
-        # testa se a "info" extraida é uma playlist ou um video só
+        # testa se a 'info' extraida é uma playlist ou um video só
         if isinstance(entries, list):
             await extract.extract_entries(ctx, entries, len(entries))
         else:
             await queues.append_queue(ctx, info)
     else:
-        # tenta procurar por videos no youtube com a variavel "query"
+        # tenta procurar por videos no youtube com a variavel 'query'
         info = extract.try_query(query)
         entries = info.get('entries')
 
@@ -74,6 +76,9 @@ async def play(ctx : commands.Context, *, query : str):
             return
         
         await extract.extract_entries(ctx, entries, 1)
+
+    if queues.get_queue(ctx.guild.id):
+        asyncio.run_coroutine_threadsafe(queues.start_playing(ctx.guild.id, voice_client), bot.loop)
 
 
 # caso algum comando der erro
@@ -96,7 +101,7 @@ async def before_invoke(ctx : commands.Context):
     if not ctx.guild:
         return
 
-    # registra o servidor em "queues.py" aoende a fila de musicas é armazenada caso já não esteja
+    # registra o servidor em 'queues.py' aoende a fila de musicas é armazenada caso já não esteja
     if not queues.get_queue(ctx.guild.id):
         queues.set_queue(ctx.guild.id, queues.Queue())
 
