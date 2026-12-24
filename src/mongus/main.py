@@ -35,7 +35,7 @@ async def help(ctx : commands.Context):
 
 
 # comando skip
-@bot.command()
+@bot.command(name='skip', aliases=['sk'])
 async def skip(ctx : commands.Context):
     pass
 
