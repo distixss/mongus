@@ -13,7 +13,10 @@ if TYPE_CHECKING:
     from yt_dlp import _Params
 
 # função pra tentar extrair um video por link
-def try_url(url : str, options : _Params) -> _InfoDict | None:
+def try_url(url : str, options : _Params, tries : int = 0) -> _InfoDict | None:
+    if tries >= 5:
+        return
+        
     try: 
         # tenta extrair um video com o link 'url'
         with yt_dlp.YoutubeDL(constants.extract_ydl_url) as ydl:
@@ -42,7 +45,7 @@ def try_url(url : str, options : _Params) -> _InfoDict | None:
         # testa se o erro é por causa dos cookies ou youtube negando
         if '--cookies-from-browser' in message or 'Error 403' in message:
             # tenta extrair o mesmo video denovo
-            return try_url(url, options)
+            return try_url(url, options, tries + 1)
 
 
 # função pra tentar extrair um video por pesquisa no youtube

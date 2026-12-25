@@ -110,6 +110,7 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
         ydl_options = constants.extract_ydl_url
 
     # tenta baixar o 'query' como link
+    await ctx.send('tentando baixar: **' + query + '**', reference=ctx.message, suppress_embeds=True)
     info = extract.try_url(query, ydl_options)
 
     # testa se o 'query' é um link valido
@@ -147,7 +148,7 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
             if len(queue) == 1:
                 await play_queue(ctx.guild, voice_channel)
     else:
-        await ctx.send('procurando...', reference=ctx.message)
+        await ctx.send('procurando no youtube...')
 
         # tenta procurar por videos no youtube com a variavel 'query'
         info = extract.try_query(query)
@@ -155,7 +156,7 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
 
         # se não achar nenhum video
         if not entries or isinstance(entries, PagedList):
-            await ctx.send('não achei nada!')
+            await ctx.send('não achei nada')
             return
         
         # loopa por todos os videos
@@ -168,7 +169,6 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
             # verifica se esse video é valido
             if info:
                 queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
-                print(queue)
                 
                 await ctx.send('colocando na lista: **' + title + '**')
 
