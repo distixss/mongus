@@ -1,21 +1,20 @@
 # bibliotecas
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-from typing import TypedDict
-
+from typing import TypedDict, Literal, TYPE_CHECKING
 from collections import deque
-
-from mongus import utils
 
 if TYPE_CHECKING:
     from yt_dlp.extractor.common import _InfoDict
 
+from mongus import utils
+
 # classes
 class Playable(TypedDict):
-    headers : str
+    type : Literal['local', 'stream']
+    headers : str | None
     title : str
-    url : str
+    path : str
 
 class Queue(deque[Playable]):
     pass
@@ -47,21 +46,17 @@ def popleft(guild_id : int) -> Queue:
         queue.popleft()
 
     set(guild_id, queue)
-    utils.dump_json('queues', data.make_serializable())
 
     return queue
 
-def append(guild_id : int, info : _InfoDict) -> Queue:
-    headers = info.get('http_headers') or {}
-    title = info.get('title') or 'Untitled'
-    url = info.get('url') or ''
-
+def append(guild_id : int, info : Playable) -> Queue:
     queue = get(guild_id) or Queue()
     queue.append(
         {
-            'url' : url,
-            'title' : title,
-            'headers' : ''.join(str(k) + ': ' + str(v) + '\r\n' for k, v in headers.items())
+            'path' : info['path'],
+            'type' : info['type'],
+            'title' : info['title'],
+            'headers' : info['headers']
         }
     )
 
@@ -69,3 +64,24 @@ def append(guild_id : int, info : _InfoDict) -> Queue:
     utils.dump_json('queues', data.make_serializable())
     
     return queue
+
+
+# transforma info extraida em um Playable pra adicionar numa lista 
+def to_playable(type : Literal['local', 'stream'], info : _InfoDict) -> Playable:
+    if type == 'local':
+        path = '.downloads/' + info['id']
+        headers = None
+    elif type == 'stream':
+        headers = utils.serialize_dict(info.get('http_headers') or {})
+        path = info.get('url') or ''
+
+    title = info.get('title') or 'Untitled'
+    
+
+    return {
+        'path' : path,
+        'type' : type,
+
+        'headers' : headers,
+        'title' : title,
+    }

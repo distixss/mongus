@@ -1,6 +1,8 @@
 # bibliotecas
 import dotenv
 
+from typing import Literal
+
 import asyncio
 import shlex
 
@@ -9,10 +11,7 @@ from discord.ext import commands
 
 from yt_dlp.utils import PagedList
 
-from mongus import constants
-from mongus import extract
-from mongus import queues
-from mongus import utils
+from mongus import constants, extract, queues, utils
 
 # arruma as permissões do bot
 intents = discord.Intents.default()
@@ -25,7 +24,7 @@ bot = commands.Bot(command_prefix='.', intents=intents, help_command=None, case_
 # função que acontece no startup do bot
 @bot.event
 async def on_ready():
-    print(str(bot.user) + ' está online!')
+    print(str(bot.user) + ' is online!')
 
 
 # comando help
@@ -37,86 +36,30 @@ async def help(ctx : commands.Context):
 # comando skip
 @bot.command(name='skip', aliases=['sk'])
 async def skip(ctx : commands.Context):
-    pass
+    voice_client = ctx.voice_client
+    guild = ctx.guild
+
+    if not guild or not isinstance(voice_client, discord.VoiceClient) or not queues.get(guild.id):
+        await ctx.send('nada pra pular', reference=ctx.message)
+        return
+
+    queue = queues.get(guild.id) or queues.Queue()
+
+    await ctx.send('pulei: **' + queue[0]['title'] + '**', reference=ctx.message)
+    voice_client.stop()
+        
+
+
+# comando slowplay
+@bot.command(name='slowplay', aliases=['sp', 'splay'])
+async def slowplay(ctx : commands.Context, *, query : str):
+    await process_play('local', ctx, query)
+
 
 # comando play
-@bot.command(name='play', aliases=['p', 'tocar'])
+@bot.command(name='play', aliases=['p', 'pl'])
 async def play(ctx : commands.Context, *, query : str):
-    if not ctx.guild or not isinstance(ctx.author, discord.Member):
-        return
-    
-    # verifica que a pessoa mandando o comando está em um canal de voz
-    if ctx.author.voice and ctx.author.voice.channel:
-        voice_channel = ctx.author.voice.channel
-    else:
-        await ctx.send('você não está em uma call!')
-        return
-        
-    # tenta baixar o 'query' como link 
-    info = extract.try_url(query)
-
-    # testa se o 'query' é um link valido
-    if info:
-        entries = info.get('entries')
-
-        # testa se a 'info' extraida é uma playlist ou um video só
-        if isinstance(entries, list):
-            # loopa por todos os videos
-            for entry in entries:
-                # tenta extrair as informações desse video
-                info = extract.try_url(entry.get('url') or '')
-
-                title = entry.get('title') or 'Untitled'
-
-                # verifica se esse video é valido
-                if info:
-                    queue = queues.append(ctx.guild.id, info)
-                    await ctx.send('tocando: **' + title + '**')
-
-                    # caso esse seja o primeiro video adicionado começa a tocar
-                    if len(queue) == 1:
-                        asyncio.run_coroutine_threadsafe(play_queue(ctx.guild, voice_channel), bot.loop)
-                else:
-                    await ctx.send('falha ao tocar: **' + title + '**')
-        else:
-            title = info.get('title') or 'Untitled'
-
-            queue = queues.append(ctx.guild.id, info)
-            await ctx.send('tocando: **' + title + '**')
-
-            # caso esse seja o primeiro video adicionado começa a tocar
-            if len(queue) == 1:
-                asyncio.run_coroutine_threadsafe(play_queue(ctx.guild, voice_channel), bot.loop) 
-    else:
-        # tenta procurar por videos no youtube com a variavel 'query'
-        info = extract.try_query(query)
-        entries = info.get('entries')
-        successful = False
-
-        # se não achar nenhum video
-        if not entries or isinstance(entries, PagedList):
-            await ctx.send('não achei nada!')
-            return
-        
-        # loopa por todos os videos
-        for entry in entries:
-            # tenta extrair as informações desse video
-            info = extract.try_url(entry.get('url') or '')
-
-            title = entry.get('title') or 'Untitled'
-
-            # verifica se esse video é valido
-            if info:
-                queue = queues.append(ctx.guild.id, info)
-                await ctx.send('tocando: **' + title + '**')
-
-                # caso esse seja o primeiro video adicionado começa a tocar
-                if len(queue) == 1:
-                    asyncio.run_coroutine_threadsafe(play_queue(ctx.guild, voice_channel), bot.loop) 
-
-                break
-            else:
-                await ctx.send('falha ao tocar: **' + title + '**')
+    await process_play('stream', ctx, query)
 
 
 # caso algum comando der erro
@@ -144,13 +87,104 @@ async def before_invoke(ctx : commands.Context):
         queues.set(ctx.guild.id)
 
 
+# função quando um dos dois comandos de tocar musica foram usados
+async def process_play(type : Literal['local', 'stream'], ctx : commands.Context, query : str):
+    if not ctx.guild or not isinstance(ctx.author, discord.Member):
+        return
+
+    # reseta a lista de musicas e limpa os downloads caso o bot não esteja numa call já
+    if not ctx.guild.voice_client:
+        queues.set(ctx.guild.id)
+        utils.clear_downloads()
+    
+    # verifica que a pessoa mandando o comando está em um canal de voz
+    if ctx.author.voice and ctx.author.voice.channel:
+        voice_channel = ctx.author.voice.channel
+    else:
+        await ctx.send('você não está em uma call!')
+        return
+    
+    if type == 'local':
+        ydl_options = constants.download_ydl
+    elif type == 'stream':
+        ydl_options = constants.extract_ydl_url
+
+    # tenta baixar o 'query' como link
+    info = extract.try_url(query, ydl_options)
+
+    # testa se o 'query' é um link valido
+    if info:
+        entries = info.get('entries')
+
+        # testa se a 'info' extraida é uma playlist ou um video só
+        if isinstance(entries, list):
+            # loopa por todos os videos
+            for entry in entries:
+                # tenta extrair as informações desse video
+                info = extract.try_url(entry.get('url') or '', ydl_options)
+
+                title = entry.get('title') or 'Untitled'
+
+                # verifica se esse video é valido
+                if info:
+                    queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
+
+                    await ctx.send('colocando na lista: **' + title + '**')
+                    
+                    # caso esse seja o primeiro video adicionado começa a tocar
+                    if len(queue) == 1:
+                        await play_queue(ctx.guild, voice_channel)
+                else:
+                    await ctx.send('falha ao tocar: **' + title + '**')
+        else:
+            title = info.get('title') or 'Untitled'
+
+            queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
+            
+            await ctx.send('colocando na lista: **' + title + '**')
+
+            # caso esse seja o primeiro video adicionado começa a tocar
+            if len(queue) == 1:
+                await play_queue(ctx.guild, voice_channel)
+    else:
+        await ctx.send('procurando...', reference=ctx.message)
+
+        # tenta procurar por videos no youtube com a variavel 'query'
+        info = extract.try_query(query)
+        entries = info.get('entries')
+
+        # se não achar nenhum video
+        if not entries or isinstance(entries, PagedList):
+            await ctx.send('não achei nada!')
+            return
+        
+        # loopa por todos os videos
+        for entry in entries:
+            # tenta extrair as informações desse video
+            info = extract.try_url(entry.get('url') or '', ydl_options)
+
+            title = entry.get('title') or 'Untitled'
+
+            # verifica se esse video é valido
+            if info:
+                queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
+                print(queue)
+                
+                await ctx.send('colocando na lista: **' + title + '**')
+
+                # caso esse seja o primeiro video adicionado começa a tocar
+                if len(queue) == 1:
+                    await play_queue(ctx.guild, voice_channel)
+
+                break
+            else:
+                await ctx.send('falha ao tocar: **' + title + '**')
+
+
 # função que começa a tocar uma fila de musicas
 async def play_queue(guild : discord.Guild, voice_channel : discord.channel.VoiceChannel | discord.channel.StageChannel):
     voice_client = guild.voice_client
     queue = queues.get(guild.id)
-
-    if not queue:
-        return
 
     if not voice_client or not isinstance(voice_client, discord.VoiceClient):
         # entra na call caso não esteja
@@ -159,12 +193,22 @@ async def play_queue(guild : discord.Guild, voice_channel : discord.channel.Voic
         # muda pra call de quem mandou o comando caso esteja em outra call
         await voice_client.move_to(voice_channel)
 
+    if not queue:
+        await voice_client.disconnect()
+        return
+    
     info = queue[0]
 
-    before_options = constants.ffmpeg_options['before_options']
-    options = constants.ffmpeg_options['options']
+    if info['type'] == 'local':
+        before_options = constants.ffmpeg_local_options['before_options']
+        options = constants.ffmpeg_local_options['options']
+    else:
+        before_options = constants.ffmpeg_stream_options['before_options']
+        options = constants.ffmpeg_stream_options['options']
+        headers = info.get('headers')
 
-    before_options += shlex.quote(info['headers'])
+        if headers:
+            before_options += shlex.quote(headers)
 
     def after_playing(error : Exception | None):
         if error:
@@ -175,11 +219,11 @@ async def play_queue(guild : discord.Guild, voice_channel : discord.channel.Voic
         
         asyncio.run_coroutine_threadsafe(play_queue(guild, voice_channel), bot.loop)
 
-    ffmpeg_log = open(".temp/ffmpeg.log", "wb")
+    ffmpeg_log = open('.temp/ffmpeg.log', 'wb')
 
     voice_client.play(
         discord.FFmpegPCMAudio(
-            source = info['url'],
+            source = info['path'],
             before_options = before_options,
             options = options,
             executable = 'ffmpeg',
@@ -195,3 +239,6 @@ try:
 finally:
     # quando o bot é desligado limpa queues.json
     utils.dump_json('queues')
+
+    # limpa .downloads também
+    utils.clear_downloads()

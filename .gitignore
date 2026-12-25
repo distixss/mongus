@@ -1,5 +1,6 @@
 # Temporary files
-.temp/
+.temp/*
+.downloads/*
 
 # Python-generated files
 __pycache__/

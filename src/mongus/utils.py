@@ -1,4 +1,5 @@
 # bibliotecas
+from pathlib import Path
 from typing import Any
 
 import json
@@ -22,3 +23,20 @@ def read_json(filename : str) -> Any:
     
     with open(path, 'r') as file:
         return json.load(file)
+
+
+# transforma uma dict[str, str] em uma str que pode ser usado num json
+def serialize_dict(data : dict[str, str]) -> str | None:
+    serialized_data = ''
+
+    for k, v in (data).items():
+        serialized_data += str(k) + ': ' + str(v) + '\r\n'
+
+    if serialized_data:
+        return serialized_data
+
+
+# limpa os videos baixados
+def clear_downloads():
+    for item in Path('.downloads').iterdir():
+        item.unlink()

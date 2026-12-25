@@ -9,6 +9,7 @@ authors = [
 requires-python = "==3.12.16"
 dependencies = [
     "davey>=0.1.0,<0.2.0",
+    "deno>=2.9.10",
     "discord>=2.3.2",
     "dotenv>=0.9.9",
     "ffmpeg>=1.4",
