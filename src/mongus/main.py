@@ -21,6 +21,10 @@ intents.voice_states = True
 # setup dos comandos
 bot = commands.Bot(command_prefix='.', intents=intents, help_command=None, case_insensitive=True)
 
+# variáveis pra os comandos
+stop_requested = False
+working = False
+
 # função que acontece no startup do bot
 @bot.event
 async def on_ready():
@@ -39,28 +43,72 @@ async def skip(ctx : commands.Context):
     voice_client = ctx.voice_client
     guild = ctx.guild
 
-    if not guild or not isinstance(voice_client, discord.VoiceClient) or not queues.get(guild.id):
+    if not guild or not isinstance(voice_client, discord.VoiceClient):
         await ctx.send('nada pra pular', reference=ctx.message)
         return
 
-    queue = queues.get(guild.id) or queues.Queue()
+    queue = queues.get(guild.id)
+
+    if not queue:
+        await ctx.send('nada pra pular', reference=ctx.message)
+        return
 
     await ctx.send('pulei: **' + queue[0]['title'] + '**', reference=ctx.message)
     voice_client.stop()
-        
+
+
+# comando stop
+@bot.command(name='stop', aliases=['st'])
+async def stop(ctx : commands.Context):
+    global stop_requested
+
+    voice_client = ctx.voice_client
+    guild = ctx.guild
+    
+    if isinstance(voice_client, discord.VoiceClient) and guild:
+        await ctx.send('parei', reference=ctx.message)
+
+        stop_requested = True
+        queues.set(guild.id)
+        voice_client.stop()
+    elif extract.is_downloading() and guild:
+        await ctx.send('parei', reference=ctx.message)
+
+        extract.stop_downloads()
+        stop_requested = True
+        queues.set(guild.id)
+    else:
+        await ctx.send('nada pra parar', reference=ctx.message)
 
 
 # comando slowplay
 @bot.command(name='slowplay', aliases=['sp', 'splay'])
 async def slowplay(ctx : commands.Context, *, query : str):
+    global working
+
+    if working:
+        await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
+        return
+    else:
+        working = True
+
     await process_play('local', ctx, query)
+    working = False
 
 
 # comando play
 @bot.command(name='play', aliases=['p', 'pl'])
 async def play(ctx : commands.Context, *, query : str):
-    await process_play('stream', ctx, query)
+    global working
 
+    if working:
+        await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
+        return
+    else:
+        working = True
+
+    await process_play('stream', ctx, query)
+    working = False
 
 # caso algum comando der erro
 @bot.event
@@ -89,6 +137,10 @@ async def before_invoke(ctx : commands.Context):
 
 # função quando um dos dois comandos de tocar musica foram usados
 async def process_play(type : Literal['local', 'stream'], ctx : commands.Context, query : str):
+    global stop_requested
+
+    stop_requested = False
+
     if not ctx.guild or not isinstance(ctx.author, discord.Member):
         return
 
@@ -111,7 +163,7 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
 
     # tenta baixar o 'query' como link
     await ctx.send('tentando baixar: **' + query + '**', reference=ctx.message, suppress_embeds=True)
-    info = extract.try_url(query, ydl_options)
+    info = await extract.try_url(query, ydl_options, ctx)
 
     # testa se o 'query' é um link valido
     if info:
@@ -122,15 +174,23 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
             # loopa por todos os videos
             for entry in entries:
                 # tenta extrair as informações desse video
-                info = extract.try_url(entry.get('url') or '', ydl_options)
+                info = await extract.try_url(entry.get('url') or '', ydl_options, ctx)
+
+                # caso alguem tenha tentado parar o bot
+                if stop_requested:
+                    return
 
                 title = entry.get('title') or 'Untitled'
 
                 # verifica se esse video é valido
                 if info:
-                    queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
-
                     await ctx.send('colocando na lista: **' + title + '**')
+
+                    # caso alguem tenha tentado parar o bot
+                    if stop_requested:
+                        return
+
+                    queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
                     
                     # caso esse seja o primeiro video adicionado começa a tocar
                     if len(queue) == 1:
@@ -151,7 +211,7 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
         await ctx.send('procurando no youtube...')
 
         # tenta procurar por videos no youtube com a variavel 'query'
-        info = extract.try_query(query)
+        info = await extract.try_query(query)
         entries = info.get('entries')
 
         # se não achar nenhum video
@@ -162,15 +222,23 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
         # loopa por todos os videos
         for entry in entries:
             # tenta extrair as informações desse video
-            info = extract.try_url(entry.get('url') or '', ydl_options)
+            info = await extract.try_url(entry.get('url') or '', ydl_options, ctx)
+
+            # caso alguem tenha tentado parar o bot
+            if stop_requested:
+                return
 
             title = entry.get('title') or 'Untitled'
 
             # verifica se esse video é valido
             if info:
-                queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
-                
                 await ctx.send('colocando na lista: **' + title + '**')
+
+                # caso alguem tenha tentado parar o bot
+                if stop_requested:
+                    return
+
+                queue = queues.append(ctx.guild.id, queues.to_playable(type, info))
 
                 # caso esse seja o primeiro video adicionado começa a tocar
                 if len(queue) == 1:

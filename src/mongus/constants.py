@@ -1,5 +1,6 @@
 # bibliotecas
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -8,9 +9,10 @@ if TYPE_CHECKING:
 # opções padrões pra o yt_dlp quando for extrair um link
 extract_ydl_url : _Params = {
     'format': 'bestaudio[abr<=96]/bestaudio',
-    'js_runtimes' : {},
     'extract_flat' : 'in_playlist',
     'skip_download' : 'True',
+    'no_warnings' : True,
+    'js_runtimes' : {},
 }
 
 # opções padrões pra o yt_dlp quando for procurar no youtube
@@ -28,7 +30,7 @@ download_ydl : _Params = {
 
     'paths' : {
         'home' : '.downloads',
-    }
+    },
 }
 
 # opcões padrões pra o ffmpeg quando ele for tocar algo streamado
