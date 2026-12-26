@@ -37,6 +37,33 @@ async def help(ctx : commands.Context):
     await ctx.send('morra')
 
 
+# comando list
+@bot.command(name='status', aliases=['list'])
+async def status(ctx : commands.Context):
+    guild = ctx.guild
+
+    if not guild:
+        return
+
+    queue = queues.get(guild.id)
+    text = '```-> '
+    first = True
+
+    if not queue:
+        await ctx.send('nada está tocando!')
+        return
+
+    for playable in queue:
+        if first:
+            text += playable['title'] + '\n'
+        else:
+            text += playable['title'] + '\n'
+
+        first = False
+
+    await ctx.send(text + '```')
+
+
 # comando skip
 @bot.command(name='skip', aliases=['sk'])
 async def skip(ctx : commands.Context):
@@ -90,7 +117,7 @@ async def slowplay(ctx : commands.Context, *, query : str):
         await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
         return
     else:
-        working = True
+        pass#working = True
 
     await process_play('local', ctx, query)
     working = False
@@ -105,7 +132,7 @@ async def play(ctx : commands.Context, *, query : str):
         await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
         return
     else:
-        working = True
+        pass#working = True
 
     await process_play('stream', ctx, query)
     working = False

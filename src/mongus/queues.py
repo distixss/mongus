@@ -77,7 +77,6 @@ def to_playable(type : Literal['local', 'stream'], info : _InfoDict) -> Playable
 
     title = info.get('title') or 'Untitled'
     
-
     return {
         'path' : path,
         'type' : type,

@@ -39,4 +39,5 @@ def serialize_dict(data : dict[str, str]) -> str | None:
 # limpa os videos baixados
 def clear_downloads():
     for item in Path('.downloads').iterdir():
-        item.unlink()
+        if item.name != '.gitkeep':
+            item.unlink()
