@@ -117,7 +117,7 @@ async def slowplay(ctx : commands.Context, *, query : str):
         await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
         return
     else:
-        pass#working = True
+        pass # working = True
 
     await process_play('local', ctx, query)
     working = False
@@ -132,7 +132,7 @@ async def play(ctx : commands.Context, *, query : str):
         await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
         return
     else:
-        pass#working = True
+        pass # working = True
 
     await process_play('stream', ctx, query)
     working = False
