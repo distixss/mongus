@@ -50,7 +50,7 @@ async def status(ctx : commands.Context):
     first = True
 
     if not queue:
-        await ctx.send('nada está tocando!')
+        await ctx.send('nada está tocando!', reference=ctx.message)
         return
 
     for playable in queue:
