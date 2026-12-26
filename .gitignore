@@ -1,6 +1,9 @@
 # Temporary files
-.temp/*
 .downloads/*
+.temp/*
+
+!.downloads/.gitkeep
+!.temp/.gitkeep
 
 # Python-generated files
 __pycache__/
