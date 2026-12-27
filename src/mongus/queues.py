@@ -30,12 +30,28 @@ data : Queues = Queues()
 
 # funções
 def get(guild_id : int) -> Queue | None:
+    global data
+
     return data.get(str(guild_id))
 
 def set(guild_id : int, queue : Queue = Queue()):
+    global data
+
     data[str(guild_id)] = queue
 
     utils.dump_json('queues', data.make_serializable())
+
+def rotate(guild_id : int, offset : int) -> Queue:
+    queue = get(guild_id)
+
+    if queue == None:
+        raise Exception('No queue to pop!')
+    else:
+        queue.rotate(offset)
+
+    set(guild_id, queue)
+
+    return queue
 
 def popleft(guild_id : int) -> Queue:
     queue = get(guild_id)
@@ -50,6 +66,8 @@ def popleft(guild_id : int) -> Queue:
     return queue
 
 def append(guild_id : int, info : Playable) -> Queue:
+    global data
+
     queue = get(guild_id) or Queue()
     queue.append(
         {

@@ -21,8 +21,9 @@ intents.voice_states = True
 # setup dos comandos
 bot = commands.Bot(command_prefix='.', intents=intents, help_command=None, case_insensitive=True)
 
-# variáveis pra os comandos
+# variáveis
 stop_requested = False
+looping = False
 working = False
 
 # função que acontece no startup do bot
@@ -34,7 +35,20 @@ async def on_ready():
 # comando help
 @bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos'])
 async def help(ctx : commands.Context):
-    await ctx.send('morra')
+    await ctx.send('comandos:\n\n')
+
+
+# comando loop
+@bot.command(name='loop', aliases=['lp'])
+async def loop(ctx : commands.Context):
+    global looping
+    
+    if looping:
+        await ctx.send('loop: **desativado**', reference=ctx.message)
+        looping = False
+    else:
+        await ctx.send('loop: **ativado**', reference=ctx.message)
+        looping = True        
 
 
 # comando list
@@ -46,27 +60,45 @@ async def status(ctx : commands.Context):
         return
 
     queue = queues.get(guild.id)
-    text = '```-> '
-    first = True
+
+    if looping:
+        text = '```LOOP: ✔︎\n\n'
+    else:
+        text = '```LOOP: ✖\n\n'
 
     if not queue:
         await ctx.send('nada está tocando!', reference=ctx.message)
         return
 
-    for playable in queue:
-        if first:
-            text += playable['title'] + '\n'
-        else:
-            text += playable['title'] + '\n'
+    for index, playable in enumerate(queue):
+        text += str(index + 1) + '. ' + playable['title'] + '\n'
 
-        first = False
+    await ctx.send(text + '```', reference=ctx.message)
 
-    await ctx.send(text + '```')
 
+# comando pause
+@bot.command(name='pause', aliases=['ps'])
+async def pause(ctx : commands.Context):
+    voice_client = ctx.voice_client
+
+    # Check if the bot is in a voice channel
+    if not isinstance(voice_client, discord.VoiceClient):
+        await ctx.send('nada pra pausar!', reference=ctx.message)
+        return
+
+    # Check if something is playing
+    if voice_client.is_playing():
+        await ctx.send('pausei', reference=ctx.message)
+        voice_client.pause()
+    elif voice_client.is_paused():
+        await ctx.send('despausei', reference=ctx.message)
+        voice_client.resume()
 
 # comando skip
 @bot.command(name='skip', aliases=['sk'])
-async def skip(ctx : commands.Context):
+async def skip(ctx : commands.Context, *, query : str | None = None):
+    global looping
+
     voice_client = ctx.voice_client
     guild = ctx.guild
 
@@ -80,7 +112,31 @@ async def skip(ctx : commands.Context):
         await ctx.send('nada pra pular', reference=ctx.message)
         return
 
-    await ctx.send('pulei: **' + queue[0]['title'] + '**', reference=ctx.message)
+    to_skip = 1
+
+    if query:
+        number = utils.is_float(query)
+
+        if number and number >= 1:
+            to_skip = min(len(queue), int(number))
+            
+    if len(queue) > to_skip:
+        if to_skip == 1:
+            await ctx.send('pulei **' + queue[0]['title'] + '**\nagora tocando: **' + queue[to_skip]['title'] + '**', reference=ctx.message)
+        else:
+            await ctx.send('pulei **' + str(to_skip) + '** videos\nagora tocando: **' + queue[to_skip]['title'] + '**', reference=ctx.message)
+    else:
+        if to_skip == 1:
+            await ctx.send('pulei **' + queue[0]['title'] + '**', reference=ctx.message)
+        else:
+            await ctx.send('pulei **' + str(to_skip) + '** videos', reference=ctx.message)
+
+    if looping:
+        queues.rotate(guild.id, -to_skip + 1)
+    else:
+        for _ in range(1, to_skip):
+            queues.popleft(guild.id)
+
     voice_client.stop()
 
 
@@ -94,18 +150,19 @@ async def stop(ctx : commands.Context):
     
     if isinstance(voice_client, discord.VoiceClient) and guild:
         await ctx.send('parei', reference=ctx.message)
-
-        stop_requested = True
+        
         queues.set(guild.id)
         voice_client.stop()
     elif extract.is_downloading() and guild:
         await ctx.send('parei', reference=ctx.message)
 
         extract.stop_downloads()
-        stop_requested = True
         queues.set(guild.id)
     else:
         await ctx.send('nada pra parar', reference=ctx.message)
+        return
+
+    stop_requested = True
 
 
 # comando slowplay
@@ -114,12 +171,17 @@ async def slowplay(ctx : commands.Context, *, query : str):
     global working
 
     if working:
-        await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
+        await ctx.send('calma ai!', reference=ctx.message, delete_after=5)
         return
     else:
-        pass # working = True
+        working = True
 
-    await process_play('local', ctx, query)
+    try:
+        await process_play('local', ctx, query)
+    except Exception as message:
+        await ctx.send('erro tocando: **' + query + '**')
+        print(message)
+
     working = False
 
 
@@ -129,13 +191,19 @@ async def play(ctx : commands.Context, *, query : str):
     global working
 
     if working:
-        await ctx.send('to ocupado!', reference=ctx.message, delete_after=5)
+        await ctx.send('calma ai!', reference=ctx.message, delete_after=5)
         return
     else:
-        pass # working = True
+        working = True
 
-    await process_play('stream', ctx, query)
+    try:
+        await process_play('stream', ctx, query)
+    except Exception as message:
+        await ctx.send('erro tocando: **' + query + '**')
+        print(message)
+    
     working = False
+
 
 # caso algum comando der erro
 @bot.event
@@ -145,7 +213,7 @@ async def on_command_error(ctx : commands.Context, error):
 
     if isinstance(error, commands.MissingRequiredArgument):
         # se o erro é porque ta faltando argumentos
-        await ctx.send('use assim: `' + ctx.prefix + ctx.command.name + ' ' + ctx.command.signature + '`')
+        await ctx.send('use assim: `' + ctx.prefix + ctx.command.name + ' ' + ctx.command.signature + '`', reference = ctx.message)
     else:
         # se o erro é qualquer outra coisa
         raise error
@@ -306,11 +374,16 @@ async def play_queue(guild : discord.Guild, voice_channel : discord.channel.Voic
             before_options += shlex.quote(headers)
 
     def after_playing(error : Exception | None):
+        global looping
+        
         if error:
             raise error
 
         if queues.get(guild.id):
-            queues.popleft(guild.id)
+            if looping:
+                queues.rotate(guild.id, -1)
+            else:
+                queues.popleft(guild.id)
         
         asyncio.run_coroutine_threadsafe(play_queue(guild, voice_channel), bot.loop)
 

@@ -2,8 +2,7 @@
 .downloads/*
 .temp/*
 
-!.downloads/.gitkeep
-!.temp/.gitkeep
+!.gitkeep
 
 # Python-generated files
 __pycache__/

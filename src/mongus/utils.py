@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import json
+import math
 import os
 
 # função pra mandar dados pra um json temporario
@@ -41,3 +42,14 @@ def clear_downloads():
     for item in Path('.downloads').iterdir():
         if item.name != '.gitkeep':
             item.unlink()
+
+
+# verifica se um valor é um número
+def is_float(query : Any) -> float | None:
+    try:
+        number = float(query)
+
+        if not math.isinf(number) and not math.isnan(number):
+            return number
+    except:
+        return None

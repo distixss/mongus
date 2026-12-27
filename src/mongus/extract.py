@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+
+import requests
 import asyncio
 
 from discord.ext import commands
@@ -9,7 +11,7 @@ from discord.ext import commands
 import yt_dlp
 from yt_dlp.utils import DownloadError
 
-from mongus import constants
+from mongus import constants, utils
 
 if TYPE_CHECKING:
     from yt_dlp.extractor.common import _InfoDict
@@ -19,22 +21,30 @@ if TYPE_CHECKING:
 downloading = False
 
 
-# função pra extrair info
+# função pra extrair info de um video
 def _extract(url : str, options : _Params):
     with yt_dlp.YoutubeDL(options) as ydl:
         return ydl.extract_info(url, download=False)
 
 
-# função pra baixar video
+# função pra baixar um video
 def _download(url : str, options : _Params):
     with yt_dlp.YoutubeDL(options) as ydl:
         ydl.download(url)
 
 # função pra parar um download
 def stop_downloads():
+    global downloading
     downloading = False
 
 
+# função pra atualizar a variável "downloading"
+def start_downloads():
+    global downloading
+    downloading = True
+
+
+# função pra ver se tem algo baixando
 def is_downloading() -> bool:
     global downloading
     return downloading
@@ -42,8 +52,6 @@ def is_downloading() -> bool:
 
 # função pra tentar extrair um video por link
 async def try_url(url : str, options : _Params, ctx : commands.Context, tries : int = 0) -> _InfoDict | None:
-    global downloading
-
     if tries >= 5:
         return
 
@@ -65,26 +73,35 @@ async def try_url(url : str, options : _Params, ctx : commands.Context, tries : 
 
                 # função pra o progresso de um download
                 def progress_hook(d):
-                    if not downloading:
+                    if not is_downloading():
                         raise Exception('STOPPED DOWNLOAD')
 
                 options['progress_hooks'] = [progress_hook]
 
                 # caso não tenha sido baixado, baixa o video
                 try:
-                    downloading = True
+                    start_downloads()
                     await loop.run_in_executor(None, lambda: _download(url, options))
-                except Exception:
-                    print('DOWNLOAD STOPPED')
+                except Exception as message:
+                    print(message)
 
-                downloading = False
+                stop_downloads()
+
+        extracted_url = info.get('url') or ''
+        headers = info.get('http_headers') or {}
 
         # testa se o video extraido é valido
-        if info.get('id') and (info.get('url') or info.get('entries')):
-            from mongus import utils
+        if info.get('id') and (extracted_url or info.get('entries')):
+            if extracted_url:
+                response = requests.get(url = extracted_url, headers = headers, stream = True, timeout = 5)
 
-            utils.dump_json('info', info)
-            return info
+                # caso tenha dado problema extraindo tenta de novo
+                if response.status_code == 403:
+                    return await try_url(url, options, ctx, tries + 1)
+                else:
+                    # se tudo tiver dado certo retorna as informações
+                    utils.dump_json('info', info)
+                    return info
         
     except DownloadError as message:
         # caso tenha dado erro transforma a mensagem de erro numa string
