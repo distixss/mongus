@@ -35,7 +35,16 @@ async def on_ready():
 # comando help
 @bot.command(name='help', aliases=['h', 'socorro', 'ajuda', 'comandos'])
 async def help(ctx : commands.Context):
-    await ctx.send('comandos:\n\n')
+    await ctx.send('```'
+                   'loop (lp)\n'
+                   'status (list)\n'
+                   'skip (sk)\n'
+                   'stop (st)\n'
+                   'slowplay (splay, sp)\n'
+                   'play (pl, p)\n'
+                   'help (socorro, ajuda, comandos, h)'
+                   '```'
+                   )
 
 
 # comando loop
@@ -93,6 +102,7 @@ async def pause(ctx : commands.Context):
     elif voice_client.is_paused():
         await ctx.send('despausei', reference=ctx.message)
         voice_client.resume()
+
 
 # comando skip
 @bot.command(name='skip', aliases=['sk'])
