@@ -401,6 +401,30 @@ async def play_queue(guild : discord.Guild, voice_channel : discord.channel.Voic
         after = after_playing
     )
 
+# comando pra mostrar a fila
+@bot.command(name='fila', aliases=['f', 'status', 'musicas', 'm'])
+async def fila(ctx : commands.Context):
+    if ctx.guild : 
+        lista = queues.get(ctx.guild.id)
+        if lista :
+            titulos = ''
+            loops = 0
+            for title in lista :
+                loops = loops + 1
+                if loops == 1 :
+                    titulos = titulos + title['title'] + ' <-- Música atual \n'
+                elif loops == 2 :
+                    titulos = titulos + title['title'] + ' <-- Próxima música \n'
+                else : 
+                    titulos = titulos + title['title'] + '\n'
+            await ctx.send('ESTÁ TOCANDO ESSAS MUSICAS:  \n ' + titulos)
+
+    else : 
+        print('fak')
+    
+    return
+
+
 
 try:
     bot.run(dotenv.get_key('.env', 'TOKEN') or '')
