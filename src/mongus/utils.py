@@ -37,11 +37,29 @@ def serialize_dict(data : dict[str, str]) -> str | None:
         return serialized_data
 
 
+# limita um numero entre dois numeros
+def clamp(number : float | int, min : float | int, max : float | int) -> float | int:
+    if number < min:
+        return min
+    elif number > max:
+        return max
+    else:
+        return number
+
+
 # limpa os videos baixados
 def clear_downloads():
     for item in Path('.downloads').iterdir():
         if item.name != '.gitkeep':
             item.unlink()
+
+
+# arruma um número pra não ter um .0 desnecessário no final (1.0 -> 1) quando transformado em texto
+def to_text(number : float) -> str:
+    if str(number) != str(int(number)) and number == int(number):
+        return str(int(number))
+    else:
+        return str(number)
 
 
 # verifica se um valor é um número

@@ -25,6 +25,7 @@ bot = commands.Bot(command_prefix='.', intents=intents, help_command=None, case_
 stop_requested = False
 looping = False
 working = False
+volume = 1
 
 # função que acontece no startup do bot
 @bot.event
@@ -42,8 +43,10 @@ async def help(ctx : commands.Context):
                    'stop (st)\n'
                    'slowplay (splay, sp)\n'
                    'play (pl, p)\n'
+                   'volume (vol, vl)\n'
                    'help (socorro, ajuda, comandos, h)'
-                   '```'
+                   '```',
+                   reference = ctx.message
                    )
 
 
@@ -71,9 +74,11 @@ async def status(ctx : commands.Context):
     queue = queues.get(guild.id)
 
     if looping:
-        text = '```LOOP: ✔︎\n\n'
+        text = '```LOOP: ✔︎'
     else:
-        text = '```LOOP: ✖\n\n'
+        text = '```LOOP: ✖'
+
+    text += '  |  VOLUME: ' + str(float(volume * 10)) + '\n\n'
 
     if not queue:
         await ctx.send('nada está tocando!', reference=ctx.message)
@@ -102,6 +107,42 @@ async def pause(ctx : commands.Context):
     elif voice_client.is_paused():
         await ctx.send('despausei', reference=ctx.message)
         voice_client.resume()
+
+
+# comando volume
+@bot.command(name='vol', aliases=['volume', 'vl'])
+async def vol(ctx : commands.Context, *, query : str | None = None):
+    global volume
+
+    # caso nenhum número tenha sido especificado
+    if not query:
+        await ctx.send('volume atual: **' + utils.to_text(volume * 10) + '**', reference=ctx.message)
+
+        return
+
+    voice_client = ctx.voice_client
+    number = utils.is_float(query)
+    
+    # caso o número especificado seja inválido
+    if not number:
+        await ctx.send('número inválido!', reference=ctx.message)
+        return
+
+    # limita o numero dentre 0 e 10
+    number = utils.clamp(number, 0, 10)
+
+    # caso não possa mudar o volume por algum motivo
+    if isinstance(voice_client, discord.VoiceClient) and not isinstance(voice_client.source, discord.player.PCMVolumeTransformer):
+        await ctx.send('não posso mudar o volume agora!', reference=ctx.message)
+        return
+    
+    await ctx.send('mudei o volume para: **' + utils.to_text(number) + '**', reference=ctx.message)
+
+    # caso esteja tocando algo agora muda o volume do que está tocando
+    if isinstance(voice_client, discord.VoiceClient) and isinstance(voice_client.source, discord.player.PCMVolumeTransformer):
+        voice_client.source.volume = number / 10
+
+    volume = number / 10
 
 
 # comando skip
@@ -218,10 +259,13 @@ async def play(ctx : commands.Context, *, query : str):
 # caso algum comando der erro
 @bot.event
 async def on_command_error(ctx : commands.Context, error):
-    if not ctx.command or not ctx.prefix:
+    if not ctx.prefix:
         return
 
-    if isinstance(error, commands.MissingRequiredArgument):
+    if not ctx.command:
+        # se o erro é porque o comando não foi achado
+        await ctx.send('não achei esse comando! (use `.help` para ver os comandos)', reference = ctx.message)
+    elif isinstance(error, commands.MissingRequiredArgument):
         # se o erro é porque ta faltando argumentos
         await ctx.send('use assim: `' + ctx.prefix + ctx.command.name + ' ' + ctx.command.signature + '`', reference = ctx.message)
     else:
@@ -356,6 +400,8 @@ async def process_play(type : Literal['local', 'stream'], ctx : commands.Context
 
 # função que começa a tocar uma fila de musicas
 async def play_queue(guild : discord.Guild, voice_channel : discord.channel.VoiceChannel | discord.channel.StageChannel):
+    global volume
+
     voice_client = guild.voice_client
     queue = queues.get(guild.id)
 
@@ -400,12 +446,16 @@ async def play_queue(guild : discord.Guild, voice_channel : discord.channel.Voic
     ffmpeg_log = open('.temp/ffmpeg.log', 'wb')
 
     voice_client.play(
-        discord.FFmpegPCMAudio(
-            source = info['path'],
-            before_options = before_options,
-            options = options,
-            executable = 'ffmpeg',
-            stderr = ffmpeg_log,
+        discord.PCMVolumeTransformer(
+            discord.FFmpegPCMAudio(
+                source = info['path'],
+                before_options = before_options,
+                options = options,
+                executable = 'ffmpeg',
+                stderr = ffmpeg_log,
+            ),
+
+            volume = volume
         ),
 
         after = after_playing
